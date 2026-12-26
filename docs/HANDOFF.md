@@ -1,0 +1,50 @@
+# vn-bhxh-lump 專案交接
+
+## 專案定位與地區標記
+- **產品名稱**：VN BHXH Lump-Sum Calc（中文：越南一次領回社保試算；越文：Tính BHXH một lần）
+- **Slug / Repo**：`vn-bhxh-lump` / `peterkuo/vn-bhxh-lump`（待 GH 發布員統一建倉）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`VN`**（公開清單 `webApps` 標記 `data-region="VN"`）。
+- **語系政策**：產品內文 UI 支援 `[vi, en]`（首選語系不支援時自動回退 `en`）；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並附越南地區標示。
+- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首純文字低調顯示 `v001 · Beta by TaiOne`）。
+
+## 預覽編號、圖示與離線單檔
+- 執行 `node tools/icons.mjs` 產生客製幾何 PNG 圖示（180/192/512）、`node tools/prepare-preview.mjs` 確認 `v001` 並建置 `offline.html`。
+- `offline.html` 為單檔零 CDN 離線包，僅保留 `#moreApps`（`https://peterkuo.github.io/webApps/`）與 `#feedback`（`https://peterkuo.github.io/webApps/feedback/`）精確白名單連結，含完整 MIT License。
+- `#share` 位於「？」彈窗頂端（依 R053 純個人試算工具分流），主頁保持極簡 80/20。
+
+## 本機預覽與測試指令
+```sh
+node tools/icons.mjs
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+```
+共用庫品質閘門：
+```sh
+node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs vn-bhxh-lump --strict
+node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-bhxh-lump
+```
+
+## GitHub 儲存庫、Pages 與公開目錄狀態
+- **目前狀態**：已完成本機開發、全數驗收與乾淨本機 `git commit`（分支 `main`），**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**。
+- **預期公開網址**：`https://peterkuo.github.io/vn-bhxh-lump/`（`main` `/` 根目錄部署，HTTPS 強制，公開清單需帶 `data-region="VN"` 與 `Beta` 標籤）。
+- **Local 測試清單**：已透過 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs --add vn-bhxh-lump "VN BHXH Lump-Sum Calc"` 登記。
+
+## 已測項目與結果
+- `node tools/icons.mjs`：PASS
+- `node tools/prepare-preview.mjs`：PASS（`v001`，產出零 CDN `offline.html`）
+- `node --test tools/verify.mjs`：PASS（覆蓋 `calc.js` 2014 前 1.5×／2014 起 2.0×、2014 前畸零月順延進位、1–6 月=0.5 年 / 7–11 月=1 年、未滿 1 年 22% 上限 2× MBQTL、2025/2026 官方 CPI 係數、`[vi, en]` 語系回退、18 語 `directory-names.json`、離線白名單與 SW 一致性）
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs vn-bhxh-lump --strict`：PASS（0 error, 0 warn）
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-bhxh-lump`：PASS（5/5 gates，於 `concurrency-gate.mjs` 保護下執行並立即釋放槽位）
+
+## 免責與法規常數依據
+- 主畫面結果區與「？」說明頁均明示「僅供本機試算參考，非正式法律／稅務／財務意見」。
+- 法規常數依據：
+  - 越南《社會保險法》（Luật BHXH số 41/2024/QH15，2025/07/01 生效）第 70 條第 3 款與第 5 條第 6 款（2014 年前每年 1.5 個月、2014 年起每年 2.0 個月、2014 年前畸零月轉入 2014 年起計算、1–6 月進位 0.5 年、7–11 月進位 1 年、未滿 1 年按實繳 22% 且不超過 2 個月 MBQTL）。
+  - 2026 年度薪資物價調整係數（Hệ số trượt giá）：越南社會保險局 Công văn 340/BHXH-CSXH（依 Nghị định 158/2025/NĐ-CP & 159/2025/NĐ-CP）。
+  - 2025 年度薪資物價調整係數：Thông tư 01/2025/TT-BLĐTBXH。
+
+## 已知限制與下一步
+- 本試算以標準強制／自願社保通用 CPI 調整表為基準（1995 年前 1995–2026 完整表），不含國家對自願社保之預算補助扣除或特定行業早退條件判定。
+- 待 GH 發布員統一建倉、推送、啟用 Pages 並投遞 `directory-queue`（標註 `data-region="VN"`）。
+- 待轉正（移除 `Beta` 標記）前須補齊全 18 語系 UI 評估與 5 角色黑盒假人驗貨（Persona QA）。

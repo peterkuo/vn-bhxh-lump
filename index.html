@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="VN BHXH Lump-Sum Calc — offline Vietnam social insurance (BHXH một lần) payout estimator with 2025–2026 CPI adjustment tables, 1.5×/2.0× tiers, and Law 41/2024/QH15 rounding.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VN BHXH Lump-Sum Calc">
+  <meta property="og:description" content="Estimate Vietnam BHXH một lần lump-sum payouts offline with 2025–2026 official CPI adjustment coefficients and Law 41/2024/QH15 odd-month rounding.">
+  <title>VN BHXH Lump-Sum Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">VN BHXH Lump-Sum</strong>
+          <span class="region-badge" data-text="regionBadge">Vietnam Only (VN)</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated lump-sum payout (BHXH một lần)</span>
+        <span id="statusPill" class="status-pill" data-status="standard">Standard formula</span>
+      </div>
+      <div class="hero-metric">
+        <output id="lumpSumValue" dir="ltr">0 ₫</output>
+        <span id="equivMonths" class="sub-metric"></span>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="mbqtlLabel">Avg indexed salary</span>
+          <strong id="mbqtlVal" class="num" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="preAmountLabel">Pre-2014 (1.5× / yr)</span>
+          <strong id="preAmountVal" class="num" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="from2014AmountLabel">From 2014 (2.0× / yr)</span>
+          <strong id="from2014AmountVal" class="num accent-text" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="totalTimeLabel">Counted years</span>
+          <strong id="totalTimeVal" class="num" dir="ltr">0 yrs</strong>
+        </div>
+      </div>
+
+      <p id="carryoverNote" class="note-pill" hidden></p>
+      <p id="overlapWarning" class="warn-pill" hidden></p>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="cpiTableLabel">Official CPI adjustment table</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-table="2026" data-text="table2026">2026 (CV 340/BHXH-CSXH)</button>
+          <button type="button" class="mode-btn" data-table="2025" data-text="table2025">2025 (TT 01/2025/TT-BLĐTBXH)</button>
+        </div>
+      </div>
+
+      <div class="periods-head">
+        <h2 class="section-title" data-text="periodsHeading">Contribution periods</h2>
+        <button id="addPeriod" type="button" class="btn-primary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="addPeriod">Add period</span>
+        </button>
+      </div>
+
+      <div id="periodsList" class="periods-list"></div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Payout Split &amp; Yearly Indexed Factor</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-pre"></i><span data-text="chartLegendPre">Pre-2014 (1.5×)</span></span>
+          <span class="leg-item"><i class="swatch swatch-post"></i><span data-text="chartLegendPost">From 2014 (2.0×)</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="payoutSvg" viewBox="0 0 640 132" role="img" aria-label="Payout split and yearly indexed chart"></svg>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset sample</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Country &amp; Official Constants</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="eligibilityHeading">Key Eligibility Reminder (2025–2026)</h3>
+      <p data-text="eligibilityNote"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="vn-bhxh-lump.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=vn-bhxh-lump&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
