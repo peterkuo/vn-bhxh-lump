@@ -48,3 +48,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-bhxh-lump
 - 本試算以標準強制／自願社保通用 CPI 調整表為基準（1995 年前 1995–2026 完整表），不含國家對自願社保之預算補助扣除或特定行業早退條件判定。
 - 待 GH 發布員統一建倉、推送、啟用 Pages 並投遞 `directory-queue`（標註 `data-region="VN"`）。
 - 待轉正（移除 `Beta` 標記）前須補齊全 18 語系 UI 評估與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T02:52:46.135Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/vn-bhxh-lump（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/vn-bhxh-lump/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs vn-bhxh-lump --sync --queue` 投遞至 `webApps` 待合批收錄。
