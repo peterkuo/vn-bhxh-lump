@@ -12,6 +12,8 @@ const undoBtn = el('undoBtn');
 let state = loadState();
 let lastUndoSnapshot = null;
 let toastTimer = 0;
+// Invalid salary drafts stay in memory outside persisted state until corrected or discarded.
+const salaryDrafts = new Map();
 
 function showToast(message, options = {}) {
   if (!toast || !toastText) return;
@@ -48,12 +50,23 @@ function cloneState(s) {
   };
 }
 
+function isDefaultSample(s) {
+  if (!s || s.periods.length !== DEFAULT_PERIODS.length) return false;
+  return DEFAULT_PERIODS.every((dp, i) => {
+    const p = s.periods[i];
+    return p && p.startYear === dp.startYear && p.startMonth === dp.startMonth
+      && p.endYear === dp.endYear && p.endMonth === dp.endMonth && p.salary === dp.salary;
+  });
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(stateKey);
     if (!raw) return normalizeState(null);
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeState(null);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return normalizeState(null);
+    // Non-destructive guard: never overwrite future schema versions saved by a newer release.
+    if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > 1) return normalizeState(null);
     return normalizeState(parsed);
   } catch {
     return normalizeState(null);
@@ -80,6 +93,10 @@ function currentLang() {
 
 function formatVnd(amount) {
   return Math.round(amount).toLocaleString('vi-VN') + ' ₫';
+}
+
+function salaryErrorMessage(reason, t) {
+  return reason === 'empty' ? t.salaryEmpty : t.salaryInvalid;
 }
 
 function translate() {
@@ -173,12 +190,21 @@ function svgEl(tag, attrs = {}, text = '') {
   return node;
 }
 
-function renderChart(res, t) {
+function renderChart(res, t, hasDraftError = false) {
   const svg = el('payoutSvg');
   if (!svg) return;
   const W = 640;
   const H = 132;
   const nodes = [];
+
+  if (hasDraftError) {
+    nodes.push(svgEl('text', {
+      x: W / 2, y: H / 2 + 4, 'text-anchor': 'middle',
+      fill: '#9a5b13', 'font-size': 13
+    }, t.draftPausedNote));
+    svg.replaceChildren(...nodes);
+    return;
+  }
 
   if (res.totalAmount <= 0 || !res.yearBreakdown.length) {
     nodes.push(svgEl('text', {
@@ -189,7 +215,6 @@ function renderChart(res, t) {
     return;
   }
 
-  // Top split bar: Pre-2014 (1.5x) vs From 2014 (2.0x)
   const padX = 16;
   const barW = W - padX * 2;
   const preShare = res.totalAmount > 0 ? res.preAmount / res.totalAmount : 0;
@@ -228,7 +253,6 @@ function renderChart(res, t) {
     }, `${postPct}%`));
   }
 
-  // Bottom mini bar chart: per-year CPI-indexed monthly average vs nominal
   const yrs = res.yearBreakdown.slice(-16);
   const baseTop = 52;
   const chartH = 56;
@@ -291,6 +315,7 @@ function buildPeriodNodes(res, t) {
 
   state.periods.forEach((p, idx) => {
     const detail = res.periodDetails[idx];
+    const draft = salaryDrafts.get(p.id);
     const card = document.createElement('div');
     card.className = 'period-item';
     card.dataset.periodId = String(p.id);
@@ -317,6 +342,7 @@ function buildPeriodNodes(res, t) {
     removeBtn.textContent = '×';
     removeBtn.addEventListener('click', () => {
       lastUndoSnapshot = cloneState(state);
+      salaryDrafts.delete(p.id);
       state = normalizeState({
         ...state,
         periods: state.periods.filter(item => item.id !== p.id)
@@ -366,9 +392,20 @@ function buildPeriodNodes(res, t) {
     const salGroup = document.createElement('div');
     salGroup.className = 'salary-group';
     const salId = 'salary-' + p.id;
+    const errId = 'salary-err-' + p.id;
+    const hintId = 'salary-hint-' + p.id;
+
+    const salLabelRow = document.createElement('div');
+    salLabelRow.className = 'salary-label-row';
     const salLabel = document.createElement('label');
     salLabel.htmlFor = salId;
     salLabel.textContent = t.salaryLabel;
+    const salHint = document.createElement('span');
+    salHint.id = hintId;
+    salHint.className = 'salary-hint num';
+    salHint.setAttribute('dir', 'ltr');
+    salHint.textContent = draft ? '' : formatVnd(p.salary);
+    salLabelRow.append(salLabel, salHint);
 
     const stepper = document.createElement('div');
     stepper.className = 'stepper';
@@ -377,23 +414,62 @@ function buildPeriodNodes(res, t) {
     downBtn.textContent = '−500k';
     downBtn.setAttribute('aria-label', '-500,000 VND');
     downBtn.addEventListener('click', () => {
+      salaryDrafts.delete(p.id);
       updatePeriod(p.id, { salary: Math.max(0, p.salary - 500000) });
     });
 
     const salInput = document.createElement('input');
-    salInput.type = 'number';
+    salInput.type = 'text';
     salInput.id = salId;
     salInput.inputMode = 'numeric';
-    salInput.min = '0';
-    salInput.max = '500000000';
-    salInput.step = '100000';
-    salInput.value = String(p.salary);
+    salInput.autocomplete = 'off';
+    salInput.setAttribute('dir', 'ltr');
+    salInput.value = draft ? draft.raw : String(p.salary);
+
+    const salErr = document.createElement('small');
+    salErr.id = errId;
+    salErr.className = 'field-error';
+    salErr.setAttribute('role', 'alert');
+    if (draft) {
+      salInput.classList.add('is-invalid');
+      salInput.setAttribute('aria-invalid', 'true');
+      salInput.setAttribute('aria-errormessage', errId);
+      salErr.textContent = salaryErrorMessage(draft.reason, t);
+      salErr.hidden = false;
+    } else {
+      salErr.hidden = true;
+    }
+
     salInput.addEventListener('input', () => {
-      const n = Number(salInput.value);
-      if (Number.isFinite(n) && n >= 0) updatePeriod(p.id, { salary: n }, false);
+      const langT = messages[currentLang()];
+      const parsed = parseSalaryDraft(salInput.value);
+      if (!parsed.ok) {
+        salaryDrafts.set(p.id, { raw: salInput.value, reason: parsed.reason });
+        salInput.classList.add('is-invalid');
+        salInput.setAttribute('aria-invalid', 'true');
+        salInput.setAttribute('aria-errormessage', errId);
+        salErr.textContent = salaryErrorMessage(parsed.reason, langT);
+        salErr.hidden = false;
+        salHint.textContent = '';
+        render(false);
+        return;
+      }
+      salaryDrafts.delete(p.id);
+      salInput.classList.remove('is-invalid');
+      salInput.removeAttribute('aria-invalid');
+      salInput.removeAttribute('aria-errormessage');
+      salErr.textContent = '';
+      salErr.hidden = true;
+      salHint.textContent = formatVnd(parsed.value);
+      updatePeriod(p.id, { salary: parsed.value }, false);
     });
+
     salInput.addEventListener('blur', () => {
-      salInput.value = String(state.periods.find(x => x.id === p.id)?.salary ?? p.salary);
+      // Preserve invalid draft in place (VN-BHXH-LUMP-P2-001) instead of silently reverting.
+      if (salaryDrafts.has(p.id)) return;
+      const latest = state.periods.find(x => x.id === p.id)?.salary ?? p.salary;
+      salInput.value = String(latest);
+      salHint.textContent = formatVnd(latest);
     });
 
     const upBtn = document.createElement('button');
@@ -401,11 +477,12 @@ function buildPeriodNodes(res, t) {
     upBtn.textContent = '+500k';
     upBtn.setAttribute('aria-label', '+500,000 VND');
     upBtn.addEventListener('click', () => {
-      updatePeriod(p.id, { salary: Math.min(500000000, p.salary + 500000) });
+      salaryDrafts.delete(p.id);
+      updatePeriod(p.id, { salary: Math.min(MAX_SALARY, p.salary + 500000) });
     });
 
     stepper.append(downBtn, salInput, upBtn);
-    salGroup.append(salLabel, stepper);
+    salGroup.append(salLabelRow, stepper, salErr);
 
     card.append(top, grid, salGroup);
     cards.push(card);
@@ -421,57 +498,101 @@ function updatePeriod(id, patch, rebuildList = true) {
   render(rebuildList);
 }
 
+function renderReviewDueBanner(t) {
+  const banner = el('reviewDueBanner');
+  if (!banner) return;
+  const notice = checkReviewDue(new Date());
+  if (notice.due) {
+    banner.textContent = t.reviewDueWarning
+      .replace('{effectiveTo}', notice.effectiveTo || LAW_META.effectiveTo)
+      .replace('{reviewDue}', notice.reviewDue || LAW_META.reviewDue)
+      .replace('{localDate}', notice.localDate || '');
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+  }
+}
+
 function render(rebuildList = false) {
   const code = currentLang();
   const t = messages[code];
   const res = calculateBhxh(state);
   state = res.config;
+  const hasDraftError = salaryDrafts.size > 0;
 
-  // Hero card
+  const sampleBadge = el('sampleBadge');
+  if (sampleBadge) {
+    sampleBadge.hidden = !isDefaultSample(state) || hasDraftError;
+  }
+
   const pill = el('statusPill');
   const statusMap = {
     standard: t.statusStandard,
     under1y: t.statusUnder1y,
     empty: t.statusEmpty
   };
-  pill.dataset.status = res.status;
-  pill.textContent = statusMap[res.status];
 
-  el('lumpSumValue').textContent = formatVnd(res.totalAmount);
-  if (res.totalMonths > 0) {
-    const countedTotalYrs = (res.effectivePreYears + res.effectiveFrom2014Years).toFixed(1).replace(/\.0$/, '');
-    el('equivMonths').textContent = t.equivMonths
-      .replace('{m}', String(res.equivalentMonths))
-      .replace('{y}', countedTotalYrs);
+  if (hasDraftError) {
+    pill.dataset.status = 'empty';
+    pill.textContent = '—';
+    el('lumpSumValue').textContent = '—';
+    el('equivMonths').textContent = '';
+    el('mbqtlVal').textContent = '—';
+    el('preAmountVal').textContent = '—';
+    el('from2014AmountVal').textContent = '—';
+    el('totalTimeVal').textContent = '—';
+    el('carryoverNote').hidden = true;
+    el('overlapWarning').hidden = true;
+    const draftNote = el('draftPausedNote');
+    if (draftNote) {
+      draftNote.textContent = t.draftPausedNote;
+      draftNote.hidden = false;
+    }
+    el('copySummary').disabled = true;
   } else {
-    el('equivMonths').textContent = t.equivMonthsEmpty;
+    pill.dataset.status = res.status;
+    pill.textContent = statusMap[res.status];
+    el('lumpSumValue').textContent = formatVnd(res.totalAmount);
+    if (res.totalMonths > 0) {
+      const countedTotalYrs = (res.effectivePreYears + res.effectiveFrom2014Years).toFixed(1).replace(/\.0$/, '');
+      el('equivMonths').textContent = t.equivMonths
+        .replace('{m}', String(res.equivalentMonths))
+        .replace('{y}', countedTotalYrs);
+    } else {
+      el('equivMonths').textContent = t.equivMonthsEmpty;
+    }
+
+    el('mbqtlVal').textContent = formatVnd(res.mbqtl);
+    el('preAmountVal').textContent = formatVnd(res.preAmount);
+    el('from2014AmountVal').textContent = formatVnd(res.from2014Amount);
+    const countedYears = res.underOneYear
+      ? `${res.totalMonths} ${t.mosUnit}`
+      : `${res.effectivePreYears + res.effectiveFrom2014Years} ${t.yrsUnit}`;
+    el('totalTimeVal').textContent = countedYears;
+
+    const carryNote = el('carryoverNote');
+    if (res.preOddMonths > 0 && res.totalMonths >= 12) {
+      carryNote.textContent = t.carryoverNote.replace('{odd}', String(res.preOddMonths));
+      carryNote.hidden = false;
+    } else {
+      carryNote.hidden = true;
+    }
+
+    const overlapWarn = el('overlapWarning');
+    if (res.overlapMonths > 0) {
+      overlapWarn.textContent = t.overlapWarning.replace('{n}', String(res.overlapMonths));
+      overlapWarn.hidden = false;
+    } else {
+      overlapWarn.hidden = true;
+    }
+
+    const draftNote = el('draftPausedNote');
+    if (draftNote) draftNote.hidden = true;
+    el('copySummary').disabled = false;
   }
 
-  el('mbqtlVal').textContent = formatVnd(res.mbqtl);
-  el('preAmountVal').textContent = formatVnd(res.preAmount);
-  el('from2014AmountVal').textContent = formatVnd(res.from2014Amount);
-  const countedYears = res.underOneYear
-    ? `${res.totalMonths} ${t.mosUnit}`
-    : `${res.effectivePreYears + res.effectiveFrom2014Years} ${t.yrsUnit}`;
-  el('totalTimeVal').textContent = countedYears;
+  renderReviewDueBanner(t);
 
-  const carryNote = el('carryoverNote');
-  if (res.preOddMonths > 0 && res.totalMonths >= 12) {
-    carryNote.textContent = t.carryoverNote.replace('{odd}', String(res.preOddMonths));
-    carryNote.hidden = false;
-  } else {
-    carryNote.hidden = true;
-  }
-
-  const overlapWarn = el('overlapWarning');
-  if (res.overlapMonths > 0) {
-    overlapWarn.textContent = t.overlapWarning.replace('{n}', String(res.overlapMonths));
-    overlapWarn.hidden = false;
-  } else {
-    overlapWarn.hidden = true;
-  }
-
-  // Table toggle active state
   for (const btn of document.querySelectorAll('[data-table]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.table === state.tableYear));
   }
@@ -479,7 +600,6 @@ function render(rebuildList = false) {
   if (rebuildList) {
     buildPeriodNodes(res, t);
   } else {
-    // Sync metadata & clamped selects without wiping focused salary input
     state.periods.forEach((p, idx) => {
       const card = document.querySelector(`[data-period-id="${p.id}"]`);
       if (!card) return;
@@ -492,17 +612,20 @@ function render(rebuildList = false) {
           ? t.periodMeta.replace('{m}', String(detail.months)).replace('{f}', f1)
           : t.periodMetaRange.replace('{m}', String(detail.months)).replace('{f1}', f1).replace('{f2}', f2);
       }
-      const input = card.querySelector('input[type="number"]');
-      if (input && document.activeElement !== input) {
+      const input = el('salary-' + p.id);
+      if (input && document.activeElement !== input && !salaryDrafts.has(p.id)) {
         input.value = String(p.salary);
+      }
+      const hint = el('salary-hint-' + p.id);
+      if (hint && !salaryDrafts.has(p.id)) {
+        hint.textContent = formatVnd(p.salary);
       }
     });
   }
 
-  renderChart(res, t);
+  renderChart(res, t, hasDraftError);
 }
 
-// Event wiring
 for (const btn of document.querySelectorAll('[data-table]')) {
   btn.onclick = () => {
     state = normalizeState({ ...state, tableYear: btn.dataset.table });
@@ -535,6 +658,7 @@ el('addPeriod').onclick = () => {
 };
 
 el('copySummary').onclick = async () => {
+  if (salaryDrafts.size > 0) return;
   const t = messages[currentLang()];
   const res = calculateBhxh(state);
   const text = t.summaryTemplate
@@ -561,6 +685,7 @@ el('copySummary').onclick = async () => {
 
 el('resetBtn').onclick = () => {
   lastUndoSnapshot = cloneState(state);
+  salaryDrafts.clear();
   state = normalizeState(null);
   saveState();
   render(true);
@@ -569,6 +694,7 @@ el('resetBtn').onclick = () => {
 
 undoBtn.onclick = () => {
   if (!lastUndoSnapshot) return;
+  salaryDrafts.clear();
   state = normalizeState(lastUndoSnapshot);
   lastUndoSnapshot = null;
   saveState();

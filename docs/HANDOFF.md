@@ -58,3 +58,30 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-bhxh-lump
 - **公關佇列**：已透過 `publish-app.mjs vn-bhxh-lump --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選增量
+
+phase6 wave5 VN-BHXH-LUMP-P2-001 無效月薪被舊值取代 local_candidate。Chrome 網頁、離線與邊界恢復證據見 _codex-review/lifecycle-20261229/phase6/wave5/T4/vn-bhxh-lump.json。保留既有工作，未提交、發布或獨立驗收。
+
+## 本機交接
+
+phase9 T4 v003 本機靜態增量。0 錯誤、5 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/vn-bhxh-lump.json。未提交、發布或獨立驗收。
+
+## v003 A 軌 `calculator-kit` 同位取代完成紀錄（2027-01-01）
+- **版號**：`v003 · Beta`（保留 `origin/main` `v002` 之正常進版，含 v003 本機既有 `<html data-region="VN">`、`#language` 移入 `<dialog>`、`--top-gap: 12px` 等增量）。
+- **R0 雙核**：`check-law-spec.mjs vn-bhxh-lump --require-r0-verified` 通過（`R0-VERIFIED`，2 筆官方來源、5 筆獨立核對案例、2 筆日誌）。
+- **架構換代（零功能閹割）**：
+  - 依 `docs/LAW-SPEC.md` 建立 `tools/calculator-kit/descriptor.json`（含 `LAW_META`、`reviewDue: 2027-01-15`、Law 41/2024/QH15 確定性 BigInt DAG、`avgIndexedSalaryVnd` 上限 50 億 VND 覆蓋 5 億 × 5.81 CPI）與 `tools/oracles/index.json`（10 筆獨立 Oracle＋5 筆 R230 探針）。
+  - 編譯產出 `calc-kit.js`、`calc-descriptor.js` 與單倉獨立 `tools/calculator-kit/runtime/*.mjs`、`tools/batch-profile.json`、`tools/batch-probes.mjs`、`calculator-kit.lock.json`。
+  - `calc.js` 轉為單一引擎轉接層：多段投保區間 CPI 係數改採整數百分位（`CPI_TABLES_X100`）＋ `BigInt` 零浮點誤差加總，核心法定公式直呼 `CalculatorKit.createCalculatorEngine(CalculatorDescriptor)`；保留全部既有匯出 API、`vn-bhxh-lump.state.v1` 與 `#fragment` 相容性。
+  - 原生修復 `VN-BHXH-LUMP-P2-001`（取代 v003 暫態 capture-phase hack）：無效薪資草稿保留於輸入框不跳回舊值、顯示越／英就地錯誤訊息、原子撤回所有衍生結果至 `—` 並停用 `#copySummary`；另於薪資欄旁新增即時格式化提示（如 `4.500.000 ₫`）、預設範例顯示低調 `Sample` / `Mẫu` 標籤、`#undoBtn` 補齊 44×44px 熱區。
+- **Parity Matrix（13 項）**：全部 `preserved` 或 `improved`，零功能刪除。
+- **驗收結果**：
+  - 三方對拍（舊引擎 × 新引擎 × 獨立 Oracle）：**2,200 / 2,200 一致**（6,600 次性質不變量檢查、0 退步、0 未決差異）。
+  - 變形測試（區間順序對調）：**50 / 50 通過**。
+  - 突變測試：**18 / 18 攔截**（M01–M14＋BHXH 專屬 MB01–MB04）。
+  - 遷移與回退演練：`vn-bhxh-lump.state.v1` 無損雙向（N→N+M→回退→N+M+1→再升級）＋損毀 JSON／未來 `schemaVersion` 不覆寫保護通過。
+  - `node --test tools/verify.mjs`：**20 / 20 PASS**。
+  - `verify-calc-app.mjs vn-bhxh-lump --require-law-spec --smoke`：**PASS**（10 Oracle、5 R230、0 error / 0 warn、8/8 smoke gates）。
+  - 雙端截圖（`1280×800`、`390×844` 含越文、無效草稿 `-1` 撤回與回復、Help 彈窗）：零溢位、零 `< 44px` 控制項、零外部請求，評審團 2.1 自評 **94.4 / 100**（0 P0 / 0 P1）。
+- **待協調事項**：本對話僅處理 `vn-bhxh-lump`，未修改 `webapp-kit/regional-inventory.json`，請總控端視需要同步登記換代完成狀態。

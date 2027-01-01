@@ -103,7 +103,7 @@ main {
   margin-inline-start: auto;
 }
 
-button, select, input[type="number"], #offline {
+button, select, input[type="number"], input[type="text"], #offline {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   font: inherit;
@@ -150,6 +150,23 @@ button:active { filter: brightness(0.92) }
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--muted);
+}
+
+.hero-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sample-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px dashed var(--line);
 }
 
 .status-pill {
@@ -305,6 +322,7 @@ button:active { filter: brightness(0.92) }
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .period-meta {
@@ -364,10 +382,32 @@ button:active { filter: brightness(0.92) }
   gap: 4px;
 }
 
+.salary-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .salary-group label {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
+}
+
+.salary-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.field-error {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #a6342a;
+  line-height: 1.35;
 }
 
 .stepper {
@@ -384,7 +424,8 @@ button:active { filter: brightness(0.92) }
   background: var(--soft);
 }
 
-.stepper input[type="number"] {
+.stepper input[type="number"],
+.stepper input[type="text"] {
   width: 100%;
   min-width: 0;
   text-align: center;
@@ -393,6 +434,16 @@ button:active { filter: brightness(0.92) }
   background: var(--surface);
   border: 1px solid var(--line);
   cursor: text;
+}
+
+.stepper input.is-invalid {
+  border-color: #a6342a;
+  background: #fdf2f1;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .chart-head {
@@ -583,9 +634,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
 #toast.has-action { pointer-events: auto }
 #undoBtn[hidden] { display: none }
 #undoBtn {
-  min-width: auto;
-  min-height: 36px;
-  padding: 4px 12px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -601,3 +652,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 600px) {
+  :root { --top-gap: 12px; }
+}
+
+dialog #language { max-width: 100%; min-height: 44px; margin-block: 8px; }

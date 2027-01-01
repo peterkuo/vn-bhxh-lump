@@ -1,0 +1,49 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "VN-BHXH-AMOUNT-001: Whole non-negative VND salary up to 500,000,000 with full-width digit normalization",
+      "regional": true
+    },
+    "avgSalaryField": {
+      "kind": "field",
+      "basis": "VN-BHXH-FIELD-001: Invalid CPI-adjusted MBQTL (0..5B VND covering 500M x 5.81) retracts payout and recovers cleanly",
+      "regional": true
+    },
+    "postOddRoundingBoundary": {
+      "kind": "boundary",
+      "basis": "VN-BHXH-ODD-ROUND-001: Post-2014 6 odd months = 0.5y vs 7 odd months = 1.0y (Law 41/2024/QH15)",
+      "regional": true
+    },
+    "preOddCarryoverBoundary": {
+      "kind": "boundary",
+      "basis": "VN-BHXH-PRE-CARRY-001: Pre-2014 odd months transfer to 2.0x post-2014 rate",
+      "regional": true
+    },
+    "underOneYearCapBoundary": {
+      "kind": "boundary",
+      "basis": "VN-BHXH-UNDER1Y-CAP-001: Under-12m 22% hits 2x MBQTL cap at 10 months and transitions at 12 months",
+      "regional": true
+    }
+  }
+}

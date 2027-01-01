@@ -407,3 +407,58 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit adapter: LAW_META, reviewDue, strict salary parser, LAW-SPEC cases, and high CPI MBQTL', () => {
+  assert.equal(calc.LAW_META.region, 'VN');
+  assert.equal(calc.LAW_META.effectiveFrom, '2025-07-01');
+  assert.equal(calc.LAW_META.effectiveTo, '2026-12-31');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(calc.checkReviewDue(new Date('2027-01-15T10:00:00+07:00')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-01-16T00:05:00+07:00')).due, true);
+
+  // Strict salary parsing (VN-BHXH-LUMP-P2-001)
+  for (const bad of ['', '   ', '-1', '−500', '100.5', '1,23', '1,2,3', '1e6', '500000001', 'abc']) {
+    assert.equal(calc.parseSalaryDraft(bad).ok, false, `Should reject ${JSON.stringify(bad)}`);
+  }
+  assert.equal(calc.parseSalaryDraft('0').value, 0);
+  assert.equal(calc.parseSalaryDraft('4,500,000').value, 4500000);
+  assert.equal(calc.parseSalaryDraft('４５０００００').value, 4500000);
+  assert.equal(calc.parseSalaryDraft('500000000').value, 500000000);
+
+  // All 5 LAW-SPEC.md spot checks via calculator-kit summary API
+  const spotChecks = [
+    [{ avgIndexedSalaryVnd: 10000000, monthsPre2014: 0, monthsPost2014: 60 }, 100000000],
+    [{ avgIndexedSalaryVnd: 10000000, monthsPre2014: 24, monthsPost2014: 36 }, 90000000],
+    [{ avgIndexedSalaryVnd: 10000000, monthsPre2014: 0, monthsPost2014: 52 }, 90000000],
+    [{ avgIndexedSalaryVnd: 10000000, monthsPre2014: 0, monthsPost2014: 55 }, 100000000],
+    [{ avgIndexedSalaryVnd: 10000000, monthsPre2014: 16, monthsPost2014: 27 }, 75000000]
+  ];
+  for (const [inp, expected] of spotChecks) {
+    const r = calc.computeFromSummary(inp);
+    assert.equal(r.ok, true);
+    assert.equal(r.lumpSumVnd, expected);
+  }
+  // Out-of-window evaluation date must be rejected (no silent stale-year fallback)
+  assert.equal(calc.computeFromSummary({ avgIndexedSalaryVnd: 10000000, monthsPre2014: 0, monthsPost2014: 60 }, { evaluationDate: '2027-01-01' }).ok, false);
+
+  // High pre-1995 CPI-indexed MBQTL (500M * 5.81 = 2,905,000,000 VND) must not overflow descriptor cap
+  const high = calc.calculateBhxh({
+    tableYear: '2026',
+    periods: [{ id: 1, startYear: 1990, startMonth: 1, endYear: 1991, endMonth: 12, salary: 500000000 }]
+  });
+  assert.equal(high.mbqtl, 2905000000);
+  assert.equal(high.totalAmount, 2 * 1.5 * 2905000000);
+
+  // Persisted v1 state validator
+  assert.equal(calc.isValidPersistedState({ schemaVersion: 1, tableYear: '2026', nextId: 4, periods: [...calc.DEFAULT_PERIODS] }), true);
+  assert.equal(calc.isValidPersistedState({ schemaVersion: 2, tableYear: '2026', nextId: 4, periods: [] }), false);
+  assert.equal(calc.isValidPersistedState({ schemaVersion: 1, tableYear: '2026', nextId: 4, periods: [{ id: 1, startYear: 2020, startMonth: 1, endYear: 2020, endMonth: 12, salary: -1 }] }), false);
+
+  // Compiled calculator-kit bundles wired into index.html, sw.js, and offline.html
+  const page = read('index.html');
+  assert.match(page, /src="\.\/calc-kit\.js"/);
+  assert.match(page, /src="\.\/calc-descriptor\.js"/);
+  assert.match(read('sw.js'), /'\.\/calc-kit\.js'/);
+  assert.match(read('sw.js'), /'\.\/calc-descriptor\.js'/);
+  assert.match(read('offline.html'), /CalculatorDescriptor/);
+});

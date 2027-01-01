@@ -1,0 +1,454 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "vn-bhxh-lump",
+  "cases": [
+    {
+      "id": "LAW-SPEC-CASE-1",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15",
+        "LAW-SPEC Section 4 Case 1"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "0",
+        "monthsPost2014": "60"
+      },
+      "expected": {
+        "statusCode": "standard",
+        "preYears": "0",
+        "postRoundedYearsTenths": "50",
+        "preAmountVnd": "0",
+        "postAmountVnd": "100000000",
+        "lumpSumVnd": "100000000",
+        "equivalentMonthsX100": "1000"
+      },
+      "derivation": [
+        "preYears = floor(0 / 12) = 0, preOddMonths = 0",
+        "effPostMonths = 60 + 0 = 60 -> 5 full years, 0 odd months -> postRoundedYears = 5.0 (50 tenths)",
+        "lumpSumVnd = round0(10,000,000 * (0 * 1.5 + 5.0 * 2.0)) = 100,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-2",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15",
+        "LAW-SPEC Section 4 Case 2"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "24",
+        "monthsPost2014": "36"
+      },
+      "expected": {
+        "statusCode": "standard",
+        "preYears": "2",
+        "preOddMonths": "0",
+        "postRoundedYearsTenths": "30",
+        "preAmountVnd": "30000000",
+        "postAmountVnd": "60000000",
+        "lumpSumVnd": "90000000",
+        "equivalentMonthsX100": "900"
+      },
+      "derivation": [
+        "preYears = floor(24 / 12) = 2, preOddMonths = 0",
+        "effPostMonths = 36 + 0 = 36 -> postRoundedYears = 3.0 (30 tenths)",
+        "preAmount = round0(2 * 1.5 * 10,000,000) = 30,000,000 VND",
+        "postAmount = round0(3.0 * 2.0 * 10,000,000) = 60,000,000 VND",
+        "lumpSumVnd = 30,000,000 + 60,000,000 = 90,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-3",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15",
+        "LAW-SPEC Section 4 Case 3"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "0",
+        "monthsPost2014": "52"
+      },
+      "expected": {
+        "statusCode": "standard",
+        "postFullYears": "4",
+        "postOddMonths": "4",
+        "roundedOddTenths": "5",
+        "postRoundedYearsTenths": "45",
+        "lumpSumVnd": "90000000",
+        "equivalentMonthsX100": "900"
+      },
+      "derivation": [
+        "effPostMonths = 52 = 4 * 12 + 4 odd months",
+        "4 is in [1, 6] -> roundedOddYears = 0.5 (5 tenths) -> postRoundedYears = 4.5",
+        "lumpSumVnd = round0(10,000,000 * 4.5 * 2.0) = 90,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-4",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15",
+        "LAW-SPEC Section 4 Case 4"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "0",
+        "monthsPost2014": "55"
+      },
+      "expected": {
+        "statusCode": "standard",
+        "postFullYears": "4",
+        "postOddMonths": "7",
+        "roundedOddTenths": "10",
+        "postRoundedYearsTenths": "50",
+        "lumpSumVnd": "100000000",
+        "equivalentMonthsX100": "1000"
+      },
+      "derivation": [
+        "effPostMonths = 55 = 4 * 12 + 7 odd months",
+        "7 is in [7, 11] -> roundedOddYears = 1.0 (10 tenths) -> postRoundedYears = 5.0",
+        "lumpSumVnd = round0(10,000,000 * 5.0 * 2.0) = 100,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-CASE-5",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S2: Law 41/2024/QH15",
+        "LAW-SPEC Section 4 Case 5"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "16",
+        "monthsPost2014": "27"
+      },
+      "expected": {
+        "statusCode": "standard",
+        "preYears": "1",
+        "preOddMonths": "4",
+        "effPostMonths": "31",
+        "postFullYears": "2",
+        "postOddMonths": "7",
+        "roundedOddTenths": "10",
+        "postRoundedYearsTenths": "30",
+        "preAmountVnd": "15000000",
+        "postAmountVnd": "60000000",
+        "lumpSumVnd": "75000000",
+        "equivalentMonthsX100": "750"
+      },
+      "derivation": [
+        "16 pre-2014 months = 1 full year + 4 odd months",
+        "Carry 4 odd months into 27 post-2014 months -> effPostMonths = 31 = 2y 7m",
+        "7 odd months in [7, 11] -> 1.0 year -> postRoundedYears = 3.0",
+        "lumpSumVnd = round0(10,000,000 * (1 * 1.5 + 3.0 * 2.0)) = 75,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-UNDER1Y-5M",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15 Art. 70 Cl. 3",
+        "LAW-SPEC Section 3.2 Rule 4"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "0",
+        "monthsPost2014": "5"
+      },
+      "expected": {
+        "statusCode": "under1y",
+        "underOneYear": true,
+        "rawUnder1yVnd": "11000000",
+        "capUnder1yVnd": "20000000",
+        "preAmountVnd": "0",
+        "postAmountVnd": "11000000",
+        "lumpSumVnd": "11000000",
+        "equivalentMonthsX100": "110"
+      },
+      "derivation": [
+        "totalMonths = 5 < 12 -> under1y rule applies",
+        "totalIndexed = 5 * 10,000,000 = 50,000,000 VND",
+        "22% * 50,000,000 = 11,000,000 VND < cap (2 * 10,000,000 = 20,000,000 VND)",
+        "lumpSumVnd = 11,000,000 VND; equivalentMonths = 11M / 10M = 1.10"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-UNDER1Y-11M-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15 Art. 70 Cl. 3",
+        "LAW-SPEC Section 3.2 Rule 4"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "0",
+        "monthsPost2014": "11"
+      },
+      "expected": {
+        "statusCode": "under1y",
+        "underOneYear": true,
+        "rawUnder1yVnd": "24200000",
+        "capUnder1yVnd": "20000000",
+        "lumpSumVnd": "20000000",
+        "equivalentMonthsX100": "200"
+      },
+      "derivation": [
+        "totalMonths = 11 < 12 -> under1y rule applies",
+        "22% * 110,000,000 = 24,200,000 VND exceeds cap (2 * 10,000,000 = 20,000,000 VND)",
+        "lumpSumVnd = min(24,200,000, 20,000,000) = 20,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-ODD-6M-BOUNDARY",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15",
+        "LAW-SPEC Section 3.2 Rule 3"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "0",
+        "monthsPost2014": "54"
+      },
+      "expected": {
+        "postFullYears": "4",
+        "postOddMonths": "6",
+        "roundedOddTenths": "5",
+        "postRoundedYearsTenths": "45",
+        "lumpSumVnd": "90000000"
+      },
+      "derivation": [
+        "54 months = 4y 6m; 6 is upper inclusive bound of [1, 6] -> 0.5 year",
+        "lumpSumVnd = 4.5 * 2.0 * 10,000,000 = 90,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-PRE-ODD-CARRY-12M",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S2: Law 41/2024/QH15",
+        "LAW-SPEC Section 3.2 Rule 2"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "11",
+        "monthsPost2014": "1"
+      },
+      "expected": {
+        "statusCode": "standard",
+        "totalMonths": "12",
+        "preYears": "0",
+        "preOddMonths": "11",
+        "effPostMonths": "12",
+        "postRoundedYearsTenths": "10",
+        "lumpSumVnd": "20000000",
+        "equivalentMonthsX100": "200"
+      },
+      "derivation": [
+        "totalMonths = 11 + 1 = 12 >= 12 -> standard formula",
+        "11 odd pre-2014 months carried into 1 post-2014 month -> effPostMonths = 12 = 1.0 year",
+        "lumpSumVnd = (0 * 1.5 + 1.0 * 2.0) * 10,000,000 = 20,000,000 VND"
+      ]
+    },
+    {
+      "id": "LAW-SPEC-EMPTY-0M",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-bhxh-41-2024-qh15",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "S1: Law 41/2024/QH15"
+      ],
+      "input": {
+        "avgIndexedSalaryVnd": "10000000",
+        "monthsPre2014": "0",
+        "monthsPost2014": "0"
+      },
+      "expected": {
+        "statusCode": "empty",
+        "totalMonths": "0",
+        "preAmountVnd": "0",
+        "postAmountVnd": "0",
+        "lumpSumVnd": "0",
+        "equivalentMonthsX100": "0"
+      },
+      "derivation": [
+        "0 total contribution months yields empty status and 0 VND payout"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "VN-BHXH-AMOUNT-001: Whole non-negative VND salary up to 500,000,000 with full-width digit normalization",
+      "digits": 0,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "500000000",
+      "grouped": [
+        "10,000,000",
+        10000000
+      ],
+      "extra": [
+        [
+          "123.45",
+          null
+        ],
+        [
+          "1,23",
+          null
+        ],
+        [
+          "１０００００００",
+          10000000
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "500000001",
+          null
+        ],
+        [
+          "9007199254740992",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "avgSalaryField": {
+        "basis": "VN-BHXH-FIELD-001: Invalid CPI-adjusted MBQTL (0..5B VND covering 500M x 5.81) retracts payout and recovers cleanly",
+        "field": "avgIndexedSalaryVnd",
+        "outputId": "lumpSumVnd",
+        "valid": [
+          "10000000",
+          100000000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "100.5",
+            null
+          ],
+          [
+            "1,2,3",
+            null
+          ],
+          [
+            "5000000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "10,000,000",
+            100000000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "postOddRoundingBoundary": {
+        "basis": "VN-BHXH-ODD-ROUND-001: Post-2014 6 odd months = 0.5y vs 7 odd months = 1.0y (Law 41/2024/QH15)",
+        "field": "monthsPost2014",
+        "outputId": "lumpSumVnd",
+        "before": [
+          "54",
+          90000000
+        ],
+        "at": [
+          "55",
+          100000000
+        ],
+        "after": [
+          "60",
+          100000000
+        ]
+      },
+      "preOddCarryoverBoundary": {
+        "basis": "VN-BHXH-PRE-CARRY-001: Pre-2014 odd months transfer to 2.0x post-2014 rate",
+        "field": "monthsPre2014",
+        "outputId": "lumpSumVnd",
+        "before": [
+          {
+            "monthsPre2014": "11",
+            "monthsPost2014": "1"
+          },
+          20000000
+        ],
+        "at": [
+          {
+            "monthsPre2014": "12",
+            "monthsPost2014": "0"
+          },
+          15000000
+        ],
+        "after": [
+          {
+            "monthsPre2014": "13",
+            "monthsPost2014": "0"
+          },
+          25000000
+        ]
+      },
+      "underOneYearCapBoundary": {
+        "basis": "VN-BHXH-UNDER1Y-CAP-001: Under-12m 22% hits 2x MBQTL cap at 10 months and transitions at 12 months",
+        "field": "monthsPost2014",
+        "outputId": "lumpSumVnd",
+        "before": [
+          "9",
+          19800000
+        ],
+        "at": [
+          "10",
+          20000000
+        ],
+        "after": [
+          "12",
+          20000000
+        ]
+      }
+    }
+  }
+}
